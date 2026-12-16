@@ -6,7 +6,9 @@
 >
 > You are responsible for your own testing, wiring, configuration, and compliance with local laws.
 
---- 
+**English** | [简体中文](README.zh-CN.md)
+
+---
 
 # T2CAN Universal Unlock v3.30.3
 
@@ -24,6 +26,8 @@ https://discord.gg/euPbYG8Npc
 **v3.30.3 **
 - Restore TLSSC for Model YL
 - Added Chinese Language variant
+- Added **No-Reboot Power-Up** (EAP / TLSSC restore) — caches the patched `0x331` frame and replays it on vehicle wake, resolving the repeated infotainment reboot issue
+- Added Simplified Chinese README ([README.zh-CN.md](README.zh-CN.md))
 
 **v3.30.2 **	
 - Added Model S/X MCU2 HW3 profile (Compatibility with HW2.5) 
@@ -164,6 +168,31 @@ Each accepted stock mux1 frame is echoed with a bounded 2 ms queue wait. Each ac
 
 A separate always-on Summon Monitor provides state observation, gate telemetry, ACA/SPR monitoring, park-state monitoring, and queue/transport telemetry.
 
+### 🔌 No-Reboot Power-Up (EAP / TLSSC restore)
+
+The normal restore path rewrites `0x331` on the fly. The vehicle latches its DAS configuration when the infotainment system boots; if the patched frame is not on the bus at that moment, it latches the restricted configuration and requires a manual reboot. In practice this can show up as repeated black-screen reboots while the car is in Park.
+
+This build adds a bounded wake-up replay window (internally `eapnr4`):
+
+- Caches the latest patched **6-byte** `0x331` frame in NVS (`eapnr/frame6`).
+- Opens a replay window on the first Chassis CAN traffic after the vehicle wakes from sleep (≥10 s of bus silence followed by traffic), or after a power-on/brownout boot (treated as freshly awakened).
+- Replays the cached frame at 10 Hz — ahead of the vehicle's own DAS configuration — for at most 60 s or 600 frames.
+- Yields whenever the vehicle is sending its own `0x331` (resumes only after 6 s of silence), so it never alternates with real frames.
+- Ends the window when the bus goes quiet for 1 s, and never transmits into a sleeping bus.
+- If `0x331` goes silent again (infotainment reboot), it can reopen the window within the same power cycle, limited to **3 windows per power-up**, and only while the Chassis bus is alive.
+- An MCU software reset, OTA, watchdog reset, or runtime toggle does not open a window by itself; only a fresh power-on/brownout boot or an observed wake is eligible.
+- Replay uses the shared CAN TX barrier and respects administrative hold, USB passive mode, route checks, and Summon-aware admission. NVS writes are performed in `loop()`.
+
+**Requirements**
+
+- Standard Model 3/Y profile (Model Y Legacy/Juniper, Model 3 Legacy/Highland) with **CAN B routed to Chassis** (`Body + Chassis` or `Party + Chassis`).
+- **Banned Car** and **TLSSC Restore** both enabled. Not available on Model Y L or Model S/X.
+- Toggle: **Settings → No-Reboot Power-Up** (default ON). Status is available at `/api/service-mode/stats` under `eapNr`; the toggle is saved via `/api/service-mode/eapnr`.
+
+**Reboot problem resolved.** The previous implementation ended the replay window as soon as a stock `0x331` was seen. When the infotainment rebooted again within the same power cycle, nothing was replayed any more — the cause of the repeated black-screen reboots in Park. The window now yields instead of ending, and re-arms in a bounded way when `0x331` goes silent again. Earlier defects were also fixed: the wrong 8-byte cache/replay length (the stock frame is 6 bytes), replaying into a sleeping bus and waking the vehicle network, replaying only on the first device power-up under constant power, and alternating with stock frames when the stock interval exceeded 2 s.
+
+**Verified configuration (real vehicle):** Model Y Legacy (old Model Y), Tesla firmware **2026.26.300.12**, glovebox power. The infotainment reboot issue has been resolved in this configuration.
+
 ### 💪 NAG Killer and AP Right Scroll
 
 NAG Killer remains profile-gated. Mode H Rev.4 is available as a production profile in **Settings → NAG KILLER** with these defaults:
@@ -238,20 +267,8 @@ SSID and password can be changed from the dashboard. Applying a Wi-Fi change res
 
 ## ☕ Support the Project
 
-<p align="left">
-  <a href="https://tesla-mods.fkey.id/">
-    <img height="30" alt="Donate with Crypto" src="https://img.shields.io/badge/Crypto-Donate-F7931A?style=for-the-badge&amp;logo=bitcoin&amp;logoColor=white">
-  </a>
-  <a href="https://www.paypal.com/donate/?hosted_button_id=Q2YMMMJYTAPJE">
-    <img height="30" alt="Donate with PayPal" src="https://img.shields.io/badge/PayPal-Donate-00457C?style=for-the-badge&amp;logo=paypal&amp;logoColor=white">
-  </a>
-  <a href="https://www.buymeacoffee.com/xbmod">
-    <img height="30" alt="Buy Me a Coffee" src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png">
-  </a>
-</p>
+**各位，开发这个很不容易，费了好大劲，请大家适当赞赏，让我有持续更新的动力。**
 
-  **各位，开发这个很不容易，费了好大劲，请大家适当赞赏，让我有持续更新的动力**  
-<p align="left">
-<img width="250" alt="368" src="https://github.com/user-attachments/assets/003791f1-f670-44b9-8728-73e8b48a24a6" />
-
-</p>
+| WeChat 赞赏码 | 支付宝收款码 |
+|---|---|
+| <img src="assets/donate-wechat.jpg" width="250" alt="微信赞赏码"> | <img src="assets/donate-alipay.jpg" width="250" alt="支付宝收款码"> |
