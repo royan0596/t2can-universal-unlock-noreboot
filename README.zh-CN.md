@@ -17,13 +17,25 @@
 # T2CAN Universal Unlock v3.30.3（免重启版）
 
 **LilyGo T2CAN 通用固件重要版本**
-**发布日期：** 2026-11-20（原文：20 11 2026）
+**发布日期：** 2026-12-16（原文：2026-11-20）
+
+## 实车环境
+
+| 项目     | 配置           |
+| -------- | -------------- |
+| 车型     | Model Y 旧款   |
+| 车机版本 | 2026.26.300.12 |
+| 供电方式 | 手套箱供电     |
+
+### v3.30.3（免重启版）
+
+- 恢复 Model Y L 的 TLSSC
+- 新增中文语言变体
+- 新增 **断电免重启**（No-Reboot Power-Up，EAP / TLSSC 恢复）功能：缓存补丁后的 `0x331` 报文，在车辆唤醒时补发，**解决车机反复重启问题**
+- 新增简体中文 README（本文件）
+
 **[仪表板](https://06066060606060.github.io/t2can-universal-unlock/)**
 **[仪表板模拟（中文）](https://06066060606060.github.io/t2can-universal-unlock/index-zh-cn.html)**
-
-### Discord
-加入 Discord 服务器获取更多信息：
-https://discord.gg/euPbYG8Npc
 
 ## ☕ 支持项目
 
@@ -35,11 +47,7 @@ https://discord.gg/euPbYG8Npc
 
 ---
 
-### v3.30.3（免重启版）
-- 恢复 Model Y L 的 TLSSC
-- 新增中文语言变体
-- 新增 **断电免重启**（No-Reboot Power-Up，EAP / TLSSC 恢复）功能：缓存补丁后的 `0x331` 报文，在车辆唤醒时补发，**解决车机反复重启问题**
-- 新增简体中文 README（本文件）
+
 
 ### v3.30.2
 - 新增 Model S/X MCU2 HW3 配置（兼容 HW2.5）
