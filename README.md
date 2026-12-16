@@ -8,6 +8,10 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+> **Forked from:** [06066060606060/t2can-universal-unlock](https://github.com/06066060606060/t2can-universal-unlock)
+>
+> **No-Reboot Power-Up is adapted from:** [CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)
+
 ---
 
 # T2CAN Universal Unlock v3.30.3
@@ -21,6 +25,14 @@
 ### Discord
 Join Discord server for more info:
 https://discord.gg/euPbYG8Npc
+
+## ☕ Support the Project
+
+**Coding takes time and coffee — if this project helps you, a cup of coffee is a lovely way to keep it going. Thank you for your support!**
+
+| WeChat 赞赏码 | 支付宝收款码 |
+|---|---|
+| <img src="assets/donate-wechat.jpg" width="250" alt="微信赞赏码"> | <img src="assets/donate-alipay.jpg" width="250" alt="支付宝收款码"> |
 
 ---
 **v3.30.3 **
@@ -172,6 +184,8 @@ A separate always-on Summon Monitor provides state observation, gate telemetry, 
 
 The normal restore path rewrites `0x331` on the fly. The vehicle latches its DAS configuration when the infotainment system boots; if the patched frame is not on the bus at that moment, it latches the restricted configuration and requires a manual reboot. In practice this can show up as repeated black-screen reboots while the car is in Park.
 
+The wake-up replay approach is adapted from [CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot) (`eapnr4`), with the fixes described below carried into this build.
+
 This build adds a bounded wake-up replay window (internally `eapnr4`):
 
 - Caches the latest patched **6-byte** `0x331` frame in NVS (`eapnr/frame6`).
@@ -264,11 +278,3 @@ SSID and password can be changed from the dashboard. Applying a Wi-Fi change res
 > ⚠️ Remove the two **120 Ω termination resistors** if they are not appropriate for your wiring. Leaving them in place can cause CAN signal errors.
 
 <img width="407" height="180" alt="LILYGO-T-2CAN_9" src="https://github.com/user-attachments/assets/0d272b7e-bd82-408f-9ca1-239e6dab44d5" />
-
-## ☕ Support the Project
-
-**各位，开发这个很不容易，费了好大劲，请大家适当赞赏，让我有持续更新的动力。**
-
-| WeChat 赞赏码 | 支付宝收款码 |
-|---|---|
-| <img src="assets/donate-wechat.jpg" width="250" alt="微信赞赏码"> | <img src="assets/donate-alipay.jpg" width="250" alt="支付宝收款码"> |

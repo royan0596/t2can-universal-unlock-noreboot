@@ -8,6 +8,10 @@
 
 [English](README.md) | **简体中文**
 
+> **本项目 Fork 自：** [06066060606060/t2can-universal-unlock](https://github.com/06066060606060/t2can-universal-unlock)
+>
+> **断电免重启功能借鉴自：** [CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)
+
 ---
 
 # T2CAN Universal Unlock v3.30.3（免重启版）
@@ -20,6 +24,14 @@
 ### Discord
 加入 Discord 服务器获取更多信息：
 https://discord.gg/euPbYG8Npc
+
+## ☕ 支持项目
+
+**☕ 编码不易，来杯咖啡提神——如果这个项目对你有帮助，欢迎扫码赞赏，让更新持续下去。感谢支持！**
+
+| 微信赞赏码 | 支付宝收款码 |
+|---|---|
+| <img src="assets/donate-wechat.jpg" width="250" alt="微信赞赏码"> | <img src="assets/donate-alipay.jpg" width="250" alt="支付宝收款码"> |
 
 ---
 
@@ -183,6 +195,8 @@ Auto Blinker 按车型配置工作，并在发送前校验请求方向：
 
 正常情况下，欧版解锁路径只逐帧改写 `0x331`。车辆会在**车机启动时**读取一次 DAS 配置；如果那一刻总线上没有改写后的 `0x331`，车机就会锁存受限配置，必须人工重启车机。实际表现可能是**挂 P 档时车机反复黑屏重启**。
 
+断电免重启的唤醒补发思路借鉴自 [CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)（`eapnr4`），并在本版本中继续修复了下方所述的问题。
+
 本固件增加了有界的唤醒补发窗口（内部代号 `eapnr4`）：
 
 - 把最近一次改写后的 **6 字节** `0x331` 报文缓存到 NVS（`eapnr/frame6`）。
@@ -275,11 +289,3 @@ SSID 和密码可在仪表板修改。应用 Wi-Fi 更改只会重启接入点�
 > ⚠️ 如果两个 **120 Ω 终端电阻**与你的接线不匹配，请拆除。保留它们可能导致 CAN 信号错误。
 
 <img width="407" height="180" alt="LILYGO-T-2CAN_9" src="https://github.com/user-attachments/assets/0d272b7e-bd82-408f-9ca1-239e6dab44d5" />
-
-## ☕ 支持项目
-
-**各位，开发这个很不容易，费了好大劲，请大家适当赞赏，让我有持续更新的动力。**
-
-| 微信赞赏码 | 支付宝收款码 |
-|---|---|
-| <img src="assets/donate-wechat.jpg" width="250" alt="微信赞赏码"> | <img src="assets/donate-alipay.jpg" width="250" alt="支付宝收款码"> |
