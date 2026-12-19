@@ -50,6 +50,17 @@ int main() {
   w.data[2]=0;lp::observeBody(w,2,fixtureClock);w.data[2]=0x3f;lp::observeBody(w,2,fixtureClock);
   assert(lp::current.fogRunning && lp::current.fogEvents==1);
   request();std::printf("RUN %s\n",server.body.c_str());
+  // Quiesce clears the RAM phases before the task parks, not after recovery.
+  maintenance=true;lp::service();
+  assert(!lp::current.highRunning && !lp::current.fogRunning);
+  assert(lp::current.highEnabled && lp::current.fogEnabled);
+  maintenance=false;request();
+  gesture(2);w.data[2]=0;lp::observeBody(w,2,fixtureClock);
+  w.data[2]=0x3f;lp::observeBody(w,2,fixtureClock);
+  assert(lp::current.highRunning && lp::current.fogRunning);
+  canTasksStopping=true;lp::service();
+  assert(!lp::current.highRunning && !lp::current.fogRunning);
+  canTasksStopping=false;
   // CAN task service must stop stale phases without a fresh RX or HTTP GET.
   fixtureClock += 501;
   lp::service();
@@ -65,7 +76,7 @@ int main() {
   w.data[1]=0x65;lp::observeBody(w,2,fixtureClock);
   w.data[2]=0;lp::observeBody(w,2,fixtureClock);
   fixtureClock+=501;w.data[2]=0x3f;lp::observeBody(w,2,fixtureClock);
-  assert(!lp::current.fogRunning && lp::current.fogEvents==1);
+  assert(!lp::current.fogRunning && lp::current.fogEvents==2);
   gesture(2);session=true;request();
   std::printf("BLOCKED %s\n",server.body.c_str());
   assert(!lp::current.highRunning && server.body.find("\"blocked\":true")!=std::string::npos);

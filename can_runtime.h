@@ -392,6 +392,7 @@ static void canTaskMcp(void* arg) {
       canTaskDiagnosticsEnterStagePure(canTaskMcpDiagnostics,
                                        CAN_TASK_STAGE_QUIESCE,
                                        (uint32_t)millis());
+      lighting_preview::service();
       canTaskMcpQuiesced = true;
       while (canTasksStopping || canMaintenanceActive()) vTaskDelay(pdMS_TO_TICKS(5));
       canTaskMcpQuiesced = false;
