@@ -743,7 +743,13 @@ body.t2-2027 .panel{scroll-padding-bottom:calc(100px + env(safe-area-inset-botto
 <section class="card" id="summonMonitor">
 <div class="listrow"><div><div class="listkey">召唤会话</div><div class="listdesc">未知不等于空闲。会话状态不代表车辆是否移动。</div></div><span class="value" id="summonMonitorState" role="status">未知</span></div>
 <div class="listrow"><div class="listkey">距离</div><span class="value" id="summonMonitorDistance">未知</span></div>
-</section></div></section>
+</section>
+<div class="sectionhead"><div class="sectiontitle">召唤距离解锁</div><div class="sectionnote">0x309 → 0x3DB</div></div>
+<section class="card" id="summonRange">
+<div class="settingToggleRow"><div><div class="listkey">距离解锁</div><div class="listdesc" id="summonRangeState">未知</div></div><label class="toggle"><input aria-label="召唤距离解锁" id="summonRangeToggle" type="checkbox" autocomplete="off" disabled/><span class="track"></span></label></div>
+</section>
+<div class="softNote" id="summonRangeStatus" role="status" aria-live="polite">状态未知，等待上报。</div>
+</div></section>
 <section class="panel" id="panelBatteryPreheat"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">电池预热</div><div class="panelSub">预热电池并查看热状态。</div><section class="card">
 <div class="listrow"><div><div class="listkey">电池预热</div><div class="listdesc" id="preheatDesc">充电前预热</div></div><div class="preheatRight"><span class="preheatState" id="preheatStatus" role="status">正在载入…</span><label class="toggle"><input id="preheatToggle" type="checkbox" disabled/><span class="track"></span></label></div></div>
 <div class="listrow" id="preheatTargetRow"><div><div class="listkey">自动关闭温度</div><div class="listdesc" id="preheatTargetDesc">达到平均温度后停止</div></div><select aria-label="预热自动停止目标温度" class="selectArrow labSelect" id="preheatTargetC"><option value="20.0">20.0 °C</option><option value="25.0">25.0 °C</option><option value="30.0">30.0 °C</option><option value="35.0">35.0 °C</option><option value="40.0" selected>40.0 °C</option><option value="45.0">45.0 °C</option><option value="50.0">50.0 °C</option></select></div>
@@ -2184,11 +2190,55 @@ const lightingPanel=(()=>{
     }catch(e){if(seq===sessionSeq)forgetSession()}
     finally{if(seq===sessionSeq)monitoring=false}
   }
-  function leave(){++lightSeq;++sessionSeq;reading=monitoring=false;forgetLights();forgetSession()}
+  const rangeInput=$('summonRangeToggle'),rangeLabel=$('summonRangeState'),rangeStatus=$('summonRangeStatus');
+  let rangeSaved=null,rangeWriting=false,rangeUntil=0,rangeTimer,rangeSeq=0,rangeReading=false;
+  function rangeVisible(){return visible()&&window.__t2ProfileId===3&&window.__t2TopologyId===2}
+  function rangeValid(s){
+    if(s?.ok!==true||typeof s.enabled!=='boolean'||typeof s.supported!=='boolean'||typeof s.active!=='boolean')return false;
+    return ['rx309','rx3db','tx3db','blocked','busy','stale','fresh','saved'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0);
+  }
+  function rangeDraw(){
+    const s=rangeWriting?null:rangeSaved;
+    if(!s){rangeInput.checked=false;rangeInput.indeterminate=true;rangeInput.disabled=true;rangeLabel.textContent=unknown;return}
+    rangeInput.checked=s.enabled;
+    rangeInput.indeterminate=false;
+    rangeInput.disabled=rangeWriting||!s.supported||s.blocked&&s.enabled;
+    rangeLabel.textContent=(s.enabled?'开启':'关闭')+' · '+(s.supported?'0x309 '+s.rx309+' / 0x3DB '+s.rx3db+' · 已发送 '+s.tx3db+' 帧':'不支持');
+  }
+  function forgetRange(){clearTimeout(rangeTimer);rangeSaved=null;rangeUntil=0;rangeDraw()}
+  async function readRange(){
+    if(rangeReading||rangeWriting)return;
+    rangeReading=true;
+    const seq=++rangeSeq,start=Date.now();
+    try{
+      const s=await bounded(signal=>jget('/api/summon/range',signal),2000);
+      if(seq!==rangeSeq||!rangeValid(s))throw Error('unconfirmed');
+      clearTimeout(rangeTimer);rangeSaved=s;rangeUntil=start+2000;rangeDraw();
+      rangeTimer=setTimeout(forgetRange,2000);
+    }catch(e){if(seq===rangeSeq)forgetRange()}
+    finally{if(seq===rangeSeq)rangeReading=false}
+  }
+  async function changeRange(){
+    const on=rangeInput.checked;
+    if(Date.now()>=rangeUntil){forgetRange()}
+    if(!rangeVisible()||rangeWriting||!rangeSaved?.supported||rangeSaved.enabled===on){rangeDraw();return}
+    const seq=++rangeSeq,start=Date.now();
+    rangeReading=false;rangeWriting=true;rangeSaved=null;rangeDraw();
+    try{
+      const s=await bounded(signal=>featurePostJson('/api/summon/range?enabled='+(on?1:0),signal),2000);
+      if(seq!==rangeSeq||!rangeValid(s)||s.enabled!==on)throw Error('unconfirmed');
+      clearTimeout(rangeTimer);rangeSaved=s;rangeUntil=start+2000;rangeDraw();
+      rangeTimer=setTimeout(forgetRange,2000);
+      rangeStatus.textContent='已更新。车辆是否接受尚未验证。';
+    }catch(e){rangeStatus.textContent='更新未确认，请重新读取状态。'}
+    finally{rangeWriting=false;rangeDraw()}
+  }
+  function leave(){++lightSeq;++sessionSeq;++rangeSeq;reading=monitoring=rangeReading=false;forgetLights();forgetSession();forgetRange()}
   for(const row of rows)row.input.onchange=()=>change(row);
-  draw();
+  rangeInput.onchange=()=>changeRange();
+  draw();rangeDraw();
   document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
-  return {leave,refresh(){if(visible()){readLights();readSession()}}};
+  return {leave,refresh(){if(visible()){readLights();readSession();if(rangeVisible())readRange()}}};
 })();
 const pollLast={lighting:0,preheat:0,serviceMode:0,fsdLab:0,driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,homeSnap:0,settingsSnap:0,heartbeat:0};
 function activePanelId(){return document.querySelector('.panel.show')?.id||''}

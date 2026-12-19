@@ -2919,6 +2919,35 @@ static void httpProfileStatus() {
   server.send(200, "application/json", vehicleProfileStatusJson());
 }
 
+static String summonRangeJson() {
+  String json;
+  JsonWriterArduino jw(json, true);
+  jw.boolean("ok", true);
+  sruStatsAppend(jw);
+  jw.finish();
+  return json;
+}
+
+static void httpSummonRangeStats() {
+  server.send(200, "application/json", summonRangeJson());
+}
+
+static void httpSummonRangeUpdate() {
+  bool enabled;
+  if (server.args() != 1 || !httpBoolArg("enabled", enabled)) {
+    server.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid enabled\"}");
+    return;
+  }
+  if (enabled && !sruSupported()) {
+    server.send(409, "application/json", "{\"ok\":false,\"error\":\"summon range unlock unavailable for current profile\"}");
+    return;
+  }
+  if (!sruSave(enabled)) {
+    server.send(503, "application/json", "{\"ok\":false,\"error\":\"save failed\"}");
+    return;
+  }
+  server.send(200, "application/json", summonRangeJson());
+}
 static String driverMonitoringControlJson() {
   String json;
   JsonWriterArduino jw(json);
@@ -5937,6 +5966,8 @@ static void webTask(void *arg) {
               httpIsaSuppressionControlUpdate);
     server.on("/api/summon/stats", HTTP_GET, httpSummonStats);
     server.on("/api/summon/monitor", HTTP_GET, httpSummonMonitor);
+    server.on("/api/summon/range", HTTP_GET, httpSummonRangeStats);
+    server.on("/api/summon/range", HTTP_POST, httpSummonRangeUpdate);
     server.on("/api/lighting/stats", HTTP_GET, lighting_preview::stats);
     server.on("/api/lighting/update", HTTP_POST, lighting_preview::update);
     server.on("/api/summon/tlssc-enable", HTTP_POST, httpSummonTlsscEnable);
