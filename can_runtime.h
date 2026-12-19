@@ -740,6 +740,13 @@ static void canTaskTwai(void* arg) {
           lab3f8FrameRxEpoch = countryRxEpoch;
           injectDriverAssistControl(f);
           break;
+        // Summon range unlock: stock car GPS and phone-location snapshots.
+        case SRU_ID_LOCATION:
+          if (activeCanBIsChassis() && !activeProfileIsYl()) sruObserveLocation(f, stockRxMs);
+          break;
+        case SRU_ID_PHONE:
+          if (activeCanBIsChassis() && !activeProfileIsYl()) sruObservePhone(f, stockRxMs);
+          break;
         case 1021:
           if (!activeProfileIsModelS2017() && f.data_length_code >= 8) {
             uint8_t mux = readMuxID(f.data);
@@ -771,6 +778,7 @@ static void canTaskTwai(void* arg) {
                                      CAN_TASK_STAGE_SERVICE,
                                      (uint32_t)millis());
     eapNrTick();
+    sruTick();
     refreshSummonState();
     driverWindowLabServiceTick();
     preheatRuntimeTick();
