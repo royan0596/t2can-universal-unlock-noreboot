@@ -50,6 +50,13 @@ int main() {
   w.data[2]=0;lp::observeBody(w,2,fixtureClock);w.data[2]=0x3f;lp::observeBody(w,2,fixtureClock);
   assert(lp::current.fogRunning && lp::current.fogEvents==1);
   request();std::printf("RUN %s\n",server.body.c_str());
+  // CAN task service must stop stale phases without a fresh RX or HTTP GET.
+  fixtureClock += 501;
+  lp::service();
+  assert(!lp::current.highRunning && !lp::current.fogRunning);
+  assert(lp::current.highEnabled && lp::current.fogEnabled);
+  request();
+  assert(server.body.find("\"highBeamStrobeRunning\":false")!=std::string::npos);
   lp::observeBody(w,2,fixtureClock-201);assert(!lp::current.highRunning && !lp::current.fogRunning);
   w.data[2]=0;lp::observeBody(w,2,fixtureClock);
   w.can_dlc=7;lp::observeBody(w,2,fixtureClock);

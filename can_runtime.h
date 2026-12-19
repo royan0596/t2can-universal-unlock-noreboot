@@ -531,6 +531,7 @@ static void canTaskMcp(void* arg) {
     canTaskDiagnosticsEnterStagePure(canTaskMcpDiagnostics,
                                      CAN_TASK_STAGE_SERVICE,
                                      (uint32_t)millis());
+    lighting_preview::service();
     if (activeProfileIsModelS2017()) r79TransportTick();
     continuousApService(ContApRoute::BodyA);
     tsl9InputServiceCanA();

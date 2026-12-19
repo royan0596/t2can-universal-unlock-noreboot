@@ -74,6 +74,19 @@ static void observeBody(const can_frame &sample, uint32_t epoch, uint32_t receiv
   portEXIT_CRITICAL(&mux);
 }
 
+// CAN A service cadence: expire RAM phases even when no relevant Body frame
+// arrives and no browser is polling. This never takes the TX barrier or sends.
+static void service() {
+  if (!__atomic_load_n(&listening, __ATOMIC_ACQUIRE)) return;
+  const uint32_t now = (uint32_t)millis();
+  const bool ready = available(now);
+  portENTER_CRITICAL(&mux);
+  syncEpochLocked();
+  if (!ready) stop(current);
+  else tick(current, now);
+  portEXIT_CRITICAL(&mux);
+}
+
 static void respond(bool update) {
   bool enable = false;
   const bool high = update && server.hasArg("highBeamStrobe");
