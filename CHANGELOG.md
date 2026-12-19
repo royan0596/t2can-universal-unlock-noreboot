@@ -1,3 +1,24 @@
+# Unreleased experimental port — 2026-12-20
+
+## Added / 新增
+- Ported CAN-backed high-beam and rear-fog strobe runtime from febelery `22da7b14`, with default-OFF persistent permissions and bilingual dashboard controls.
+- Added Summon range runtime, settings/API/dashboard control, and independent read-only session telemetry. Vehicle acceptance and actual distance behavior remain unverified.
+- Added standalone host regression fixtures for cancellation ordering, rear-fog restoration, recovery epochs, transport holds and bilingual navigation/expiry.
+
+## Hardened / 优化与修复
+- Serialize relevant driver-command observation with final lighting enqueue; do not hold a portMUX across SPI. Already-enqueued frames cannot be recalled.
+- Restore the latest distinguishable stock rear-fog request after a burst or permission OFF; reject starts without a fresh template. Identical self-echo and driver payloads remain ambiguous.
+- Reject stale prepared Summon decisions after OFF/ON transitions or recovery epochs; invalidate cached evidence and respect USB-transition, maintenance and task-stop holds.
+- Release dashboard write ownership after navigation/timeout and expire GET/POST status against the original request deadline.
+- Move lighting NVS writes outside the shared TX barrier, use a locked transport-status snapshot, and let the lighting worker sleep when fully OFF.
+- Preserve No-Reboot code and core sender implementation. This does not prove unchanged whole-device timing.
+
+## Validation / 验证边界
+- Selected offline regression commands and both language firmware builds passed; English/Chinese dashboard gzip sizes: 89,802 / 93,701 bytes.
+- New boundary fixtures: 25 scenarios. Lighting cancellation host fixture: 50 repeated runs passed. Five ordinary source-comparison scenarios: 85 mock enqueue attempts matched.
+- Legacy preview-only UI/integration contracts are not yet migrated and are not included in the passing count. No bench CAN, real-log replay, flashing, or vehicle validation was performed.
+- Existing `Final-Build/` binaries are older artifacts, not outputs of this experimental source state. See [port notes](docs/PORT-2026-12-20.md).
+
 # T2CAN Universal v3.30.3
 - Restore TLSSC for Model YL
 - Added Chinese Language variant

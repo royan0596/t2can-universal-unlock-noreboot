@@ -82,6 +82,7 @@
 #include "summon_range_unlock.h"
 #include "continuous_ap_runtime.h"
 #include "preheat_runtime.h"
+#include "lighting_runtime.h"
 #include "web_api.h"
 #include "can_runtime.h"
 #include "can_usb_logger_task.h"
@@ -218,6 +219,7 @@ void setup() {
   canBusOffPersistenceLoad();
   eapNrLoad();
   sruLoad();
+  lightingSettingsLoad();
   if (labMenuEnabled) {
     researchCaptureInit();
     driverMonitorCaptureInit();
@@ -324,6 +326,10 @@ void setup() {
   }
 
   T2CAN_SERIAL_PRINTF("[BOOT] CAN RX tasks started at %lu ms\n", (unsigned long)(millis() - bootTime));
+
+  // Lighting runs independently; a failed optional task leaves controls unavailable.
+  lightingTaskReady = xTaskCreatePinnedToCore(lightingTask, "lighting", 4096, nullptr, 1, nullptr, 0) == pdPASS;
+  if (!lightingTaskReady) T2CAN_SERIAL_PRINTLN("Lighting task creation failed");
 
   // Start Wi-Fi/web after the CAN receive path is live.
   BaseType_t retWeb = xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 1, &webTaskHandle, 0);

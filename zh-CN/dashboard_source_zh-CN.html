@@ -697,7 +697,7 @@ body.t2-2027 .panel{scroll-padding-bottom:calc(100px + env(safe-area-inset-botto
 <div class="listrow clickable modelSMenuHidden" data-panel="panelPedalMap" id="pedalMapSettingsRow"><div><div class="listkey">加速响应</div><div class="listdesc" id="pedalMapSettingsDesc">更改本次驾驶的加速响应。</div></div><span class="chev">›</span></div>
 <div class="listrow clickable modelSMenuHidden" data-panel="panelApDriveProfile" id="apDriveProfileSettingsRow"><div><div class="listkey">AP 加速 / 能量回收</div><div class="listdesc" id="apDriveProfileDesc">AP 期间使用 Chill 加速和所选能量回收设置。</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelBatteryPreheat" id="batteryPreheatSettingsRow"><div><div class="listkey">电池预热</div><div class="listdesc">预热电池并查看热状态。</div></div><span class="chev">›</span></div>
-<div class="listrow clickable" data-panel="panelLighting" id="lightingSettingsRow"><div><div class="listkey">灯光预览与召唤监测</div><div class="listdesc">预览手势，查看会话状态。不向车辆发送指令。</div></div><span class="chev">›</span></div>
+<div class="listrow clickable" data-panel="panelLighting" id="lightingSettingsRow"><div><div class="listkey">灯光与召唤</div><div class="listdesc">爆闪控制和召唤距离设置。</div></div><span class="chev">›</span></div>
 <div class="listrow"><div><div class="listkey">S3XY</div><div class="listdesc" id="s3xyFeatureDesc">使用 S3XY 按键执行已分配的车辆操作。</div></div><label class="toggle"><input id="s3xyFeatureToggle" type="checkbox"/><span class="track"></span></label></div>
 </section>
 <div class="sectionhead"><div class="sectiontitle">实验功能</div></div>
@@ -731,14 +731,14 @@ body.t2-2027 .panel{scroll-padding-bottom:calc(100px + env(safe-area-inset-botto
 </section>
 </main>
 <section class="panel" id="panelLighting"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div>
-<div class="panelHero">灯光预览</div>
-<div class="panelSub">仅用文字预览拨杆、滚轮手势触发的状态变化。不发 CAN，不驱动车灯。权限仅本次上电有效，每次启动默认关闭。</div>
+<div class="panelHero">灯光爆闪</div>
+<div class="panelSub">远光与后雾灯爆闪按 febelery 的手势触发，并发送真实车辆 CAN 帧。默认关闭；真实拨杆输入优先。</div>
 <section class="card">
-<div class="settingToggleRow"><div><div class="listkey">远光爆闪 · 拨杆</div><div class="listdesc" id="lightingHighState">未知</div></div><label class="toggle"><input aria-label="远光爆闪预览权限" id="lightingHighStrobe" type="checkbox" autocomplete="off" disabled/><span class="track"></span></label></div>
-<div class="settingToggleRow"><div><div class="listkey">后雾灯爆闪 · 滚轮</div><div class="listdesc" id="lightingFogState">未知</div></div><label class="toggle"><input aria-label="后雾灯爆闪预览权限" id="lightingRearFog" type="checkbox" autocomplete="off" disabled/><span class="track"></span></label></div>
+<div class="settingToggleRow"><div><div class="listkey">远光爆闪 · 拨杆</div><div class="listdesc" id="lightingHighState">未知</div></div><label class="toggle"><input aria-label="远光爆闪" id="lightingHighStrobe" type="checkbox" autocomplete="off" disabled/><span class="track"></span></label></div>
+<div class="settingToggleRow"><div><div class="listkey">后雾灯爆闪 · 滚轮</div><div class="listdesc" id="lightingFogState">未知</div></div><label class="toggle"><input aria-label="后雾灯爆闪" id="lightingRearFog" type="checkbox" autocomplete="off" disabled/><span class="track"></span></label></div>
 </section>
 <div class="softNote" id="lightingStatus" role="status" aria-live="polite">授权状态未知，等待上报。</div>
-<div class="panelSub">仅适用于 Model Y 旧款（车身 A / 底盘 B）。预览需有效且未过期的 P 挡信号、总线就绪，且无转向或召唤冲突。实灯状态未确认。</div>
+<div class="panelSub">仅适用于 Model 3/Y 的 BODY 总线。需要双总线就绪、有效拨杆/车身模板和传输门控。物理车灯反馈未在离线环境验证。</div>
 <div class="sectionhead"><div class="sectiontitle">召唤监测</div><div class="sectionnote">只读</div></div>
 <section class="card" id="summonMonitor">
 <div class="listrow"><div><div class="listkey">召唤会话</div><div class="listdesc">未知不等于空闲。会话状态不代表车辆是否移动。</div></div><span class="value" id="summonMonitorState" role="status">未知</span></div>
@@ -2099,7 +2099,7 @@ setInterval(()=>{
   if(preheatSaved&&preheatSaved.packSeen===true)renderPreheatBms(preheatSaved);
 },3000);
 
-// Read-only session telemetry and boot-scoped gesture preview permissions.
+// 真实灯光控制与只读召唤会话状态。
 const lightingPanel=(()=>{
   const rows=[
     {key:'highBeamStrobe',count:'highBeamEvents',input:$('lightingHighStrobe'),label:$('lightingHighState')},
@@ -2124,24 +2124,24 @@ const lightingPanel=(()=>{
       const on=s?s[row.key]:!!row.maybeOn;
       row.input.checked=on;
       row.input.indeterminate=!s&&on;
-      row.input.disabled=writing||(!on&&(!supports(s,row)||s.blocked));
+      row.input.disabled=!visible()||writing||(!on&&!supports(s,row));
       if(!s){
         row.label.textContent=unknown+(!writing&&on?' · 仅可请求关闭':'');
         continue;
       }
-      const phase=!supports(s,row)?'不支持':s.blocked?'受限，预览停止':s[row.key+'Running']?'预览中':'预览已停止';
-      row.label.textContent=(on?'已授权':'未授权')+' · '+phase+' · 累计预览：'+s[row.count];
+      const phase=!supports(s,row)?'不支持':!s.transportReady?'传输受限':s[row.key+'Running']?'运行中':'已停止';
+      row.label.textContent=(on?'开启':'关闭')+' · '+phase+' · 发送 '+(s.txOk||0)+' / '+(s.txFail||0);
     }
     state.textContent=writing?'正在保存 · 尚未确认':
-      (unconfirmed?'上次写入未确认。':'')+(s?'授权不等于启动，次数仅统计手势预览。':'状态未知，等待重新读取。');
+      (unconfirmed?'上次写入未确认。':'')+(s?(s.transportReady?'真实 CAN 爆闪控制已启用。':'传输受限，不发送爆闪帧。'):'状态未知，等待重新读取。');
   }
   function forgetLights(){clearTimeout(lightTimer);saved=null;lightUntil=0;draw()}
   function accept(s,start,key,wanted){
     const now=Date.now();
-    if(now<start||now-start>=2000||s?.ok!==true||s.previewOnly!==true||
-       !['supported','stalkSupported','blocked'].every(k=>typeof s[k]==='boolean')||
+    if(now<start||now-start>=2000||s?.ok!==true||
+       !['supported','stalkSupported','transportReady'].every(k=>typeof s[k]==='boolean')||
        !rows.every(r=>typeof s[r.key]==='boolean'&&typeof s[r.key+'Running']==='boolean'&&
-         Number.isSafeInteger(s[r.count])&&s[r.count]>=0&&(!s[r.key+'Running']||s[r.key]))||
+         Number.isSafeInteger(s.txOk)&&Number.isSafeInteger(s.txFail)&&s.txOk>=0&&s.txFail>=0&&(!s[r.key+'Running']||s[r.key]))||
        (key&&s[key]!==wanted))throw Error('unconfirmed');
     clearTimeout(lightTimer);saved=s;lightUntil=start+2000;
     for(const row of rows)row.maybeOn=s[row.key];
@@ -2160,7 +2160,7 @@ const lightingPanel=(()=>{
   async function change(row){
     const on=row.input.checked;
     if(Date.now()>=lightUntil)forgetLights();
-    if(!visible()||writing||(on?(!supports(saved,row)||saved.blocked):!row.maybeOn)||saved?.[row.key]===on){draw();return}
+    if(!visible()||writing||(on?!supports(saved,row):!row.maybeOn)||saved?.[row.key]===on){draw();return}
     const seq=++lightSeq,start=Date.now();
     reading=false;writing=true;row.maybeOn=true;forgetLights();
     try{
@@ -2195,15 +2195,15 @@ const lightingPanel=(()=>{
   function rangeVisible(){return visible()&&window.__t2ProfileId===3&&window.__t2TopologyId===2}
   function rangeValid(s){
     if(s?.ok!==true||typeof s.enabled!=='boolean'||typeof s.supported!=='boolean'||typeof s.active!=='boolean')return false;
-    return ['rx309','rx3db','tx3db','blocked','busy','stale','fresh','saved'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0);
+    return ['rx309','rx3db','echoOk','echoFail','hbOk','hbFail','busy','gated'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0);
   }
   function rangeDraw(){
     const s=rangeWriting?null:rangeSaved;
     if(!s){rangeInput.checked=false;rangeInput.indeterminate=true;rangeInput.disabled=true;rangeLabel.textContent=unknown;return}
     rangeInput.checked=s.enabled;
     rangeInput.indeterminate=false;
-    rangeInput.disabled=rangeWriting||!s.supported||s.blocked&&s.enabled;
-    rangeLabel.textContent=(s.enabled?'开启':'关闭')+' · '+(s.supported?'0x309 '+s.rx309+' / 0x3DB '+s.rx3db+' · 已发送 '+s.tx3db+' 帧':'不支持');
+    rangeInput.disabled=rangeWriting||!s.supported;
+    rangeLabel.textContent=(s.enabled?'开启':'关闭')+' · '+(s.supported?'0x309 '+s.rx309+' / 0x3DB '+s.rx3db+' · 已发送 '+(s.echoOk+s.hbOk)+' 帧':'不支持');
   }
   function forgetRange(){clearTimeout(rangeTimer);rangeSaved=null;rangeUntil=0;rangeDraw()}
   async function readRange(){
@@ -2212,9 +2212,9 @@ const lightingPanel=(()=>{
     const seq=++rangeSeq,start=Date.now();
     try{
       const s=await bounded(signal=>jget('/api/summon/range',signal),2000);
-      if(seq!==rangeSeq||!rangeValid(s))throw Error('unconfirmed');
+      if(seq!==rangeSeq||!rangeVisible()||!rangeValid(s)||Date.now()<start||Date.now()-start>=2000)throw Error('unconfirmed');
       clearTimeout(rangeTimer);rangeSaved=s;rangeUntil=start+2000;rangeDraw();
-      rangeTimer=setTimeout(forgetRange,2000);
+      rangeTimer=setTimeout(forgetRange,Math.max(0,rangeUntil-Date.now()));
     }catch(e){if(seq===rangeSeq)forgetRange()}
     finally{if(seq===rangeSeq)rangeReading=false}
   }
@@ -2226,11 +2226,13 @@ const lightingPanel=(()=>{
     rangeReading=false;rangeWriting=true;rangeSaved=null;rangeDraw();
     try{
       const s=await bounded(signal=>featurePostJson('/api/summon/range?enabled='+(on?1:0),signal),2000);
-      if(seq!==rangeSeq||!rangeValid(s)||s.enabled!==on)throw Error('unconfirmed');
+      if(seq!==rangeSeq||!rangeVisible()||!rangeValid(s)||s.enabled!==on||Date.now()<start||Date.now()-start>=2000)throw Error('unconfirmed');
       clearTimeout(rangeTimer);rangeSaved=s;rangeUntil=start+2000;rangeDraw();
-      rangeTimer=setTimeout(forgetRange,2000);
+      rangeTimer=setTimeout(forgetRange,Math.max(0,rangeUntil-Date.now()));
       rangeStatus.textContent='已更新。车辆是否接受尚未验证。';
-    }catch(e){rangeStatus.textContent='更新未确认，请重新读取状态。'}
+    }catch(e){if(seq===rangeSeq)rangeStatus.textContent='更新未确认，请重新读取状态。'}
+    // No newer write can start while rangeWriting is true. Always
+    // release ownership even if navigation invalidated this response.
     finally{rangeWriting=false;rangeDraw()}
   }
   function leave(){++lightSeq;++sessionSeq;++rangeSeq;reading=monitoring=rangeReading=false;forgetLights();forgetSession();forgetRange()}
@@ -2238,7 +2240,7 @@ const lightingPanel=(()=>{
   rangeInput.onchange=()=>changeRange();
   draw();rangeDraw();
   document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
-  return {leave,refresh(){if(visible()){readLights();readSession();if(rangeVisible())readRange()}}};
+  return {leave,refresh(){if(visible()){readLights();readSession();if(rangeVisible())readRange();}}};
 })();
 const pollLast={lighting:0,preheat:0,serviceMode:0,fsdLab:0,driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,homeSnap:0,settingsSnap:0,heartbeat:0};
 function activePanelId(){return document.querySelector('.panel.show')?.id||''}

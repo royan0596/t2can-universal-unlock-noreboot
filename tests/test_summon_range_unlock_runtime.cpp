@@ -6,6 +6,7 @@
 #include <string>
 #include "summon_range_unlock_pure.h"
 using portMUX_TYPE=int;using esp_err_t=int;
+constexpr uint32_t portMAX_DELAY=UINT32_MAX;
 constexpr int portMUX_INITIALIZER_UNLOCKED=0,pdTRUE=1,ESP_OK=0,ESP_ERR_TIMEOUT=0x107,ESP_ERR_INVALID_STATE=0x103;
 constexpr uint8_t CAN_TX_FRESH_VH=2;constexpr int CAN_TX_TRACE_SOURCE_DEFAULT=0;
 int canTxBarrierMutex=1;bool held=false,busy=false;
@@ -15,6 +16,9 @@ bool vehicleProfileTopologyValid(uint8_t,uint8_t){return true;}
 bool activeCanBIsChassis(){return true;}
 bool activeProfileIsYl(){return false;}
 bool canUsbPassive(){return passive;}
+bool canUsbTxHeld(){return passive;}
+bool canMaintenanceActive(){return false;}
+bool canTasksStopping=false;
 uint32_t now=1000;uint32_t millis(){return now;}
 struct Barrier{uint32_t epoch=3;uint8_t freshMask=3;}canTxBarrierState;
 bool canTxBarrierAllowsMaskedPure(const Barrier&s,uint32_t e,uint8_t mask){return s.epoch==e&&(s.freshMask&mask)==mask;}

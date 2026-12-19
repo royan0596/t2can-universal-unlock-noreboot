@@ -43,6 +43,21 @@ struct SruState {
   int32_t lastErr = 0;
 };
 static SruState sruState;
+static uint32_t sruEpoch=0,sruGeneration=1;
+// Caller holds sruMux; preserve diagnostic counters, invalidate all evidence.
+static void sruClearEvidenceLocked(uint32_t epoch){
+  sruEpoch=epoch;sruState.locValid=sruState.modifiedValid=false;
+  sruState.locMs=sruState.stockMs=sruState.lastHbMs=0;sruState.stockM=-1.0f;
+  memset(sruState.loc,0,8);memset(sruState.stock,0,8);memset(sruState.modified,0,8);
+  sruState.carLat=sruState.carLon=sruState.phoneLat=sruState.phoneLon=0;
+}
+static void sruInvalidateForEpoch(uint32_t epoch){
+  portENTER_CRITICAL(&sruMux);sruClearEvidenceLocked(epoch);portEXIT_CRITICAL(&sruMux);
+}
+static uint32_t sruEpochSnapshot(){
+  if(!canTxBarrierMutex||xSemaphoreTake(canTxBarrierMutex,0)!=pdTRUE)return 0;
+  const uint32_t epoch=canTxBarrierState.epoch;xSemaphoreGive(canTxBarrierMutex);return epoch;
+}
 
 static bool sruSupported() {
   return vehicleProfileTopologyValid(activeVehicleProfile, activeVehicleTopology) &&
@@ -59,23 +74,36 @@ static void sruLoad() {
 
 // Web task only.
 static bool sruSave(bool on) {
+  if(!canTxBarrierMutex)return false;
   Preferences p;
   if (!p.begin(SRU_NS, false)) return false;
   const bool ok = p.putBool(SRU_KEY_ON, on) == sizeof(bool) && p.getBool(SRU_KEY_ON, !on) == on;
   p.end();
-  if (ok) sruEnabled = on;
-  return ok;
+  if(!ok)return false;
+  // NVS is outside the shared TX barrier. The live transition and cancellation
+  // are committed under the enqueue barrier before returning success.
+  if(xSemaphoreTake(canTxBarrierMutex,portMAX_DELAY)!=pdTRUE)return false;
+  portENTER_CRITICAL(&sruMux);
+  if(sruEnabled!=on||!on)++sruGeneration;
+  if(!on)sruClearEvidenceLocked(canTxBarrierState.epoch);
+  sruEnabled=on;
+  portEXIT_CRITICAL(&sruMux);xSemaphoreGive(canTxBarrierMutex);
+  return true;
 }
 
 // Single barrier-lock transmit: epoch read, gate check and enqueue under one
 // lock. Deliberately skips twaiNonSummonAdmissionOpen(): this feature operates
 // during Summon; the Park/Summon TX block exemption is the admission boundary.
-static esp_err_t sruTransmitLocked(const twai_message_t &msg) {
+static esp_err_t sruTransmitLocked(const twai_message_t &msg,uint32_t expectedEpoch,uint32_t expectedGeneration) {
   if (!canTxBarrierMutex || xSemaphoreTake(canTxBarrierMutex, 0) != pdTRUE)
     return ESP_ERR_TIMEOUT;
   const uint32_t epoch = canTxBarrierState.epoch;
+  portENTER_CRITICAL(&sruMux);
+  const bool admitted=sruEnabled&&expectedGeneration==sruGeneration&&expectedEpoch!=0u&&expectedEpoch==epoch&&sruEpoch==epoch&&
+    sruGatePure(true,sruSupported(),(uint32_t)millis(),sruState.stockMs,sruState.locMs);
+  portEXIT_CRITICAL(&sruMux);
   esp_err_t err = ESP_ERR_INVALID_STATE;
-  if (!canTxAdministrativeHold && !canUsbPassive() && twaiReady && epoch != 0u &&
+  if (admitted && !canTxAdministrativeHold && !canUsbTxHeld() && !canMaintenanceActive() && !canTasksStopping && twaiReady && epoch != 0u &&
       canTxBarrierAllowsMaskedPure(canTxBarrierState, epoch, CAN_TX_FRESH_VH))
     err = twai_transmit(&msg, 0);
   xSemaphoreGive(canTxBarrierMutex);
@@ -85,9 +113,11 @@ static esp_err_t sruTransmitLocked(const twai_message_t &msg) {
 
 // CAN B dispatch: car's own GPS. Telemetry is recorded even when disabled so
 // routing/layout can be verified before ever transmitting.
-static void sruObserveLocation(const twai_message_t &f, uint32_t ms) {
+static void sruObserveLocation(const twai_message_t &f, uint32_t ms,uint32_t rxEpoch=0) {
   if (f.extd || f.rtr || f.data_length_code != 8u) return;
+  const uint32_t epoch=rxEpoch?rxEpoch:sruEpochSnapshot();if(!epoch)return;
   portENTER_CRITICAL(&sruMux);
+  if(sruEpoch!=epoch)sruClearEvidenceLocked(epoch);
   memcpy(sruState.loc, f.data, 8);
   sruState.locValid = true;
   sruState.locMs = ms ? ms : 1u;
@@ -99,12 +129,16 @@ static void sruObserveLocation(const twai_message_t &f, uint32_t ms) {
 
 // CAN B dispatch: stock phone location. Record telemetry, then overlay the car
 // coordinates and echo the modified frame back onto the same bus.
-static void sruObservePhone(const twai_message_t &f, uint32_t ms) {
+static void sruObservePhone(const twai_message_t &f, uint32_t ms,uint32_t rxEpoch=0) {
   if (f.extd || f.rtr || f.data_length_code != 8u) return;
   const uint32_t stamp = ms ? ms : 1u;
+  const uint32_t epoch=rxEpoch?rxEpoch:sruEpochSnapshot();if(!epoch)return;
+  uint32_t generation=0;
   twai_message_t out = {};
   bool send = false;
   portENTER_CRITICAL(&sruMux);
+  if(sruEpoch!=epoch)sruClearEvidenceLocked(epoch);
+  generation=sruGeneration;
   SruState &s = sruState;
   ++s.rx3db;
   s.stockMs = stamp;
@@ -128,7 +162,7 @@ static void sruObservePhone(const twai_message_t &f, uint32_t ms) {
   }
   portEXIT_CRITICAL(&sruMux);
   if (!send) return;
-  const esp_err_t err = sruTransmitLocked(out);
+  const esp_err_t err = sruTransmitLocked(out,epoch,generation);
   portENTER_CRITICAL(&sruMux);
   sruState.lastErr = (int32_t)err;
   if (err == ESP_ERR_TIMEOUT) ++sruState.busy;
@@ -142,13 +176,19 @@ static void sruObservePhone(const twai_message_t &f, uint32_t ms) {
 // CAN B service segment: 10 Hz heartbeat while the stock session is live.
 // Rebuilt from the latest stock payload + latest car GPS on every beat.
 static void sruTick() {
-  if (!sruEnabled) return;
+  portENTER_CRITICAL(&sruMux);const bool enabled=sruEnabled;portEXIT_CRITICAL(&sruMux);
+  if(!enabled)return;
+  const uint32_t epoch=sruEpochSnapshot();
+  if(!epoch){portENTER_CRITICAL(&sruMux);++sruState.busy;portEXIT_CRITICAL(&sruMux);return;}
+  uint32_t generation=0;
   const uint32_t now = (uint32_t)millis();
   twai_message_t out = {};
   bool send = false;
   portENTER_CRITICAL(&sruMux);
+  if(sruEpoch!=epoch)sruClearEvidenceLocked(epoch);
+  generation=sruGeneration;
   SruState &s = sruState;
-  if (sruGatePure(true, sruSupported(), now, s.stockMs, s.locMs) && s.modifiedValid &&
+  if (sruGatePure(sruEnabled, sruSupported(), now, s.stockMs, s.locMs) && s.modifiedValid &&
       (s.lastHbMs == 0u || (uint32_t)(now - s.lastHbMs) >= SRU_PERIOD_MS)) {
     memcpy(s.modified, s.stock, 8);
     sruCopyCoordsPure(s.loc, s.modified);
@@ -159,7 +199,7 @@ static void sruTick() {
   }
   portEXIT_CRITICAL(&sruMux);
   if (!send) return;
-  const esp_err_t err = sruTransmitLocked(out);
+  const esp_err_t err = sruTransmitLocked(out,epoch,generation);
   portENTER_CRITICAL(&sruMux);
   sruState.lastErr = (int32_t)err;
   if (err == ESP_ERR_TIMEOUT) {
@@ -175,15 +215,15 @@ static void sruTick() {
 static void sruStatsAppend(JsonWriterArduino &jw) {
   portENTER_CRITICAL(&sruMux);
   const SruState s = sruState;
+  const bool enabled=sruEnabled;
   portEXIT_CRITICAL(&sruMux);
   const uint32_t now = (uint32_t)millis();
   const bool supported = sruSupported();
-  jw.beginObject("sru");
-  jw.boolean("enabled", sruEnabled);
+  jw.boolean("enabled", enabled);
   jw.boolean("supported", supported);
   jw.boolean("stockFresh", s.stockMs != 0u && (uint32_t)(now - s.stockMs) <= SRU_STOCK_FRESH_MS);
   jw.boolean("locFresh", s.locMs != 0u && (uint32_t)(now - s.locMs) <= SRU_LOC_FRESH_MS);
-  jw.boolean("active", sruGatePure(sruEnabled, supported, now, s.stockMs, s.locMs));
+  jw.boolean("active", sruGatePure(enabled, supported, now, s.stockMs, s.locMs));
   jw.u32("rx309", s.rx309);
   jw.u32("rx3db", s.rx3db);
   jw.u32("echoOk", s.echoOk);
@@ -198,5 +238,4 @@ static void sruStatsAppend(JsonWriterArduino &jw) {
   jw.i32("phoneLon", s.phoneLon);
   jw.fixed("stockM", (int32_t)(s.stockM * 10.0f), 1);
   jw.i32("lastErr", s.lastErr);
-  jw.endObject();
 }

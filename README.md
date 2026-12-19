@@ -16,6 +16,34 @@
 
 # T2CAN Universal Unlock v3.30.3 (No-Reboot Edition)
 
+## Experimental lighting and Summon range port — 2026-12-20
+
+This branch ports lighting strobe and Summon range settings/runtime from
+`febelery/t2can-universal-unlock@22da7b14` into this No-Reboot Edition.
+It is an **experimental integration, not a vehicle-validated release**.
+
+- Added real CAN-backed high-beam and rear-fog strobe controls, persistent
+  permissions (default OFF), and English/Simplified Chinese dashboard controls.
+- Added the Summon range runtime/settings/API and a separate read-only session
+  monitor. Neither an enabled switch nor TX counters prove vehicle acceptance.
+- Hardened driver cancellation ordering, original rear-fog request restoration,
+  setting cancellation generations, recovery epochs, and transport holds.
+- Fixed interrupted dashboard saves and stale status expiry; moved lighting NVS
+  writes outside the shared TX barrier and made transport status a locked snapshot.
+- Preserved the existing No-Reboot implementation and shared core sender files.
+- Both language variants compiled and linked. New host regression fixtures are
+  included; older preview-only UI/integration contracts still need migration.
+
+Lighting transmission in this port is restricted to **Model Y Legacy + Body CAN A /
+Chassis CAN B**. Other lighting profiles/topologies are rejected. Permissions can
+be saved; enabling a permission alone does not start a strobe.
+
+See [port notes and validation limits](docs/PORT-2026-12-20.md) and
+[changelog](CHANGELOG.md). The historical vehicle results below concern the earlier
+No-Reboot implementation, **not** validation of this new port. Existing
+`Final-Build/` binaries were not replaced and must not be assumed to match these sources.
+
+
 **Major Universal Release for LilyGO T2CAN**  
 **Release date:** 2026-12-16 (original: 2026-11-20)
 

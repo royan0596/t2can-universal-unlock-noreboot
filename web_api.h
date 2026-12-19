@@ -2921,7 +2921,7 @@ static void httpProfileStatus() {
 
 static String summonRangeJson() {
   String json;
-  JsonWriterArduino jw(json, true);
+  JsonWriterArduino jw(json);
   jw.boolean("ok", true);
   sruStatsAppend(jw);
   jw.finish();
@@ -3870,6 +3870,7 @@ static void httpNagReset() {
 static void httpSummonStats()  { server.send(200, "application/json", summonStatsToJson()); }
 #include "summon_monitor_web.h"
 #include "lighting_preview.h"
+#include "lighting_web.h"
 
 static void httpSummonTlsscEnable() {
     if (!setTlsscEnabled(true, true)) {
@@ -5968,8 +5969,8 @@ static void webTask(void *arg) {
     server.on("/api/summon/monitor", HTTP_GET, httpSummonMonitor);
     server.on("/api/summon/range", HTTP_GET, httpSummonRangeStats);
     server.on("/api/summon/range", HTTP_POST, httpSummonRangeUpdate);
-    server.on("/api/lighting/stats", HTTP_GET, lighting_preview::stats);
-    server.on("/api/lighting/update", HTTP_POST, lighting_preview::update);
+    server.on("/api/lighting/stats", HTTP_GET, httpLightingStats);
+    server.on("/api/lighting/update", HTTP_POST, httpLightingUpdate);
     server.on("/api/summon/tlssc-enable", HTTP_POST, httpSummonTlsscEnable);
     server.on("/api/summon/tlssc-disable", HTTP_POST, httpSummonTlsscDisable);
     server.on("/api/summon/tlssc-highway-gate", HTTP_POST, httpSummonTlsscHighwayGate);

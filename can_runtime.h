@@ -31,6 +31,7 @@ static void invalidateCanTxStateInternal(uint8_t invalidatedBusMask) {
         canTxBarrierState.freshMask, invalidatedBusMask, physicalFreshMask);
     canTxBarrierInvalidatePreservePure(canTxBarrierState, preserved);
     lighting_preview::noteEpoch(canTxBarrierState.epoch);
+    sruInvalidateForEpoch(canTxBarrierState.epoch);
     __atomic_store_n(&canTxFreshMaskFast, preserved, __ATOMIC_RELEASE);
   }
 
@@ -441,6 +442,7 @@ static void canTaskMcp(void* arg) {
       // 11-bit DATA frames. Aggregate telemetry still counts rejected frames.
       if ((rxf.can_id & 0xC0000000UL) != 0) continue;
       const uint16_t partyId = (uint16_t)(rxf.can_id & 0x7FF);
+      lightingObservePhysical(0u, partyId, rxf.can_dlc, rxf.data, countryRxEpoch, prefetchedRxMs[bi]);
       if (!activeProfileIsModelS2017()) continuousApObserveStock(0, partyId, rxf.data, rxf.can_dlc, countryRxEpoch, prefetchedRxMs[bi]);
       if (activeProfileIsModelS2017() && partyId == 0x045u && rxf.can_dlc == 8u)
         tsl9ModelSObserveRightStock(0u, rxf.data, rxf.can_dlc);
@@ -661,6 +663,8 @@ static void canTaskTwai(void* arg) {
       lastCanBFrameMs = frameNow;
       canRxObserve(CAN_RX_BUS_VH, frameNow);
       eapNrNoteBusRx();
+      if (!canUsbPassive() && !f.extd && !f.rtr)
+        lightingObservePhysical(1u, f.identifier, f.data_length_code, f.data, countryRxEpoch, stockRxMs);
       if (!f.extd && !f.rtr && f.identifier == 0x331u) eapNrObserve331(f);
       if (!f.extd && !f.rtr) preheatRuntimeIngestCanB(f);
       // Only standard 11-bit DATA frames may reach Tesla decoders or TX paths.
@@ -742,10 +746,10 @@ static void canTaskTwai(void* arg) {
           break;
         // Summon range unlock: stock car GPS and phone-location snapshots.
         case SRU_ID_LOCATION:
-          if (activeCanBIsChassis() && !activeProfileIsYl()) sruObserveLocation(f, stockRxMs);
+          if (activeCanBIsChassis() && !activeProfileIsYl()) sruObserveLocation(f, stockRxMs, countryRxEpoch);
           break;
         case SRU_ID_PHONE:
-          if (activeCanBIsChassis() && !activeProfileIsYl()) sruObservePhone(f, stockRxMs);
+          if (activeCanBIsChassis() && !activeProfileIsYl()) sruObservePhone(f, stockRxMs, countryRxEpoch);
           break;
         case 1021:
           if (!activeProfileIsModelS2017() && f.data_length_code >= 8) {
