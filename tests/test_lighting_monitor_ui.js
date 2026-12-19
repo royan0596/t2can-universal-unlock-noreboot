@@ -32,6 +32,7 @@ function fixture(file, cn) {
   assert.doesNotMatch(markup.slice(markup.indexOf('id="summonMonitor"')), /<(input|select|button|form|a)\b/);
   assert.match(markup, cn ? /不发 CAN，不驱动车灯/ : /No CAN transmission or lamp control/);
   assert.match(markup, cn ? /会话状态不代表车辆是否移动/ : /does not indicate vehicle movement/);
+  assert.match(markup, cn ? /未知不等于空闲/ : /Unknown does not mean idle/);
   const elements = {};
   for (const match of markup.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>([^<]*)/g)) {
     const [, id, textContent] = match;
@@ -76,7 +77,15 @@ function fixture(file, cn) {
       const method = options.method || 'GET';
       return new Promise((resolve, reject) => requests.push({
         url, method, options,
-        send(data, status = 200) {resolve({ok: status < 400, status, json: async () => data});},
+        send(data, status = 200) {resolve({ok: status >= 200 && status < 300, status, json: async () => data});},
+        // Route handler output to the real panel without filling in missing fields.
+        sendRaw(raw, status = 200) {
+          assert.equal(typeof raw, 'string', 'Expected a JSON response body');
+          assert(Number.isInteger(status) && status >= 100 && status <= 599, 'Invalid HTTP status');
+          const body = JSON.parse(raw);
+          assert(body && typeof body === 'object' && !Array.isArray(body), 'Expected a JSON object');
+          resolve({ok:status >= 200 && status < 300, status, json:async () => body});
+        },
         fail() {reject(Error('offline'));}
       }));
     }
@@ -103,16 +112,16 @@ function fixture(file, cn) {
     const [r,s] = pair(); r.send(a); s.send(b); await flush();
   }
   function change(input, checked) {input.checked = checked; return input.onchange();}
-  return {env, row, back, high, fog, elements, requests, take, advance, poll, pair, sample, change,
+  function none() {assert.deepEqual(requests.map(r => r.method+' '+r.url), []);}
+  return {env, row, back, high, fog, elements, requests, take, advance, poll, pair, sample, change, none,
           hide(hidden) {document.hidden = hidden; visibility();}};
 }
 
 async function run(file, cn) {
   const f = fixture(file, cn);
-  const {env, row, back, high, fog, elements: el, requests, take, advance, poll, pair, sample, change, hide} = f;
+  const {env, row, back, high, fog, elements: el, none, take, advance, poll, pair, sample, change, hide} = f;
   const unknown = cn ? '未知' : 'Unknown', active = cn ? '会话中' : 'Active', idle = cn ? '空闲' : 'Idle';
   const status = el.lightingStatus, state = el.summonMonitorState;
-  const none = () => assert.deepEqual(requests.map(r=>r.url), []);
   // Existing helper callers get exactly the original fetch options (no signal field).
   const read = env.jget('fixture:read'), write = env.featurePostJson('fixture:write');
   const a = take('fixture:read'), b = take('fixture:write','POST');
@@ -205,7 +214,15 @@ async function run(file, cn) {
   console.log('PASS '+file+': panel, permissions, lockouts, HTTP errors, expiry, races and read-only session');
 }
 
-(async () => {
-  await run('dashboard_source.html',false);
-  await run('zh-CN/dashboard_source_zh-CN.html',true);
-})().catch(error => {console.error(error); process.exitCode=1;});
+module.exports = {fixture, flush, stats, monitor, update};
+if (require.main === module) {
+  let complete = false;
+  process.once('beforeExit', () => {
+    if (!complete) {console.error('Unit VM did not finish'); process.exitCode = 1;}
+  });
+  (async () => {
+    await run('dashboard_source.html',false);
+    await run('zh-CN/dashboard_source_zh-CN.html',true);
+    complete = true;
+  })().catch(error => {console.error(error); process.exitCode=1;});
+}
