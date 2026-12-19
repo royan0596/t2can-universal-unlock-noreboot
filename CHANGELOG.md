@@ -1,3 +1,10 @@
+# Repository documentation refresh — 2026-12-20
+
+- Rewrote English and Simplified Chinese README for this repository, retaining upstream/project references, acknowledgements and the existing license.
+- Removed inherited payment QR images and README payment/support promotions from the current tree; prior Git history is preserved.
+- Published the existing tested integration on main through a non-forced fast-forward; this documentation change does not modify runtime code or rebuild/release firmware.
+- Kept compatibility and validation limits explicit. Inherited Final-Build binaries still do not represent the current source integration.
+
 # Unreleased experimental port — 2026-12-20
 
 ## Added / 新增
