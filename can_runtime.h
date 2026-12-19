@@ -30,6 +30,7 @@ static void invalidateCanTxStateInternal(uint8_t invalidatedBusMask) {
     const uint8_t preserved = canTxPreservedFreshMaskPure(
         canTxBarrierState.freshMask, invalidatedBusMask, physicalFreshMask);
     canTxBarrierInvalidatePreservePure(canTxBarrierState, preserved);
+    lighting_preview::noteEpoch(canTxBarrierState.epoch);
     __atomic_store_n(&canTxFreshMaskFast, preserved, __ATOMIC_RELEASE);
   }
 
@@ -501,6 +502,7 @@ static void canTaskMcp(void* arg) {
           evaluateAutoBlinker();
         }
       } else if (activeCanAIsBody()) {
+        lighting_preview::observeBody(rxf, countryRxEpoch, prefetchedRxMs[bi]);
         // Standard 3/Y Body CAN: physical turn controls and front-interior
         // door-open switch used by the optional lane-change cancel action.
         if (nagTsl9Body39BSelected())

@@ -224,6 +224,11 @@ body.t2-2027 .toggle input:checked+.track{background:var(--field)}
 body.t2-2027 .toggle input:checked+.track:after{background:var(--field-ink);transform:translateX(20px)}
 body.t2-2027 .listrow .toggle input:checked+.track,body.t2-2027 .settingToggleRow .toggle input:checked+.track{background:var(--field-ink)}
 body.t2-2027 .listrow .toggle input:checked+.track:after,body.t2-2027 .settingToggleRow .toggle input:checked+.track:after{background:var(--field);transform:translateX(20px)}
+#panelLighting .toggle input{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+#panelLighting .toggle input:focus-visible+.track{outline:2px solid var(--field-ink);outline-offset:2px}
+#panelLighting .toggle input:indeterminate+.track{background:var(--line)}
+#panelLighting .toggle input:indeterminate+.track:after{background:var(--field-ink);transform:translateX(10px)}
+#panelLighting .toggle input:disabled+.track{opacity:.5}
 body.t2-2027 .homeInjectionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"cana canb" "r79 r79";gap:10px;margin-top:10px}
 body.t2-2027 .homeCanACard{grid-area:cana}
 body.t2-2027 .homeCanBCard{grid-area:canb}
@@ -692,6 +697,7 @@ body.t2-2027 .panel{scroll-padding-bottom:calc(100px + env(safe-area-inset-botto
 <div class="listrow clickable modelSMenuHidden" data-panel="panelPedalMap" id="pedalMapSettingsRow"><div><div class="listkey">Pedal Response</div><div class="listdesc" id="pedalMapSettingsDesc">Change acceleration response for this drive.</div></div><span class="chev">›</span></div>
 <div class="listrow clickable modelSMenuHidden" data-panel="panelApDriveProfile" id="apDriveProfileSettingsRow"><div><div class="listkey">AP Accel / Regen</div><div class="listdesc" id="apDriveProfileDesc">Use Chill acceleration and chosen regen during AP.</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelBatteryPreheat" id="batteryPreheatSettingsRow"><div><div class="listkey">Battery Preheating</div><div class="listdesc">Preheat the battery and view thermal status.</div></div><span class="chev">›</span></div>
+<div class="listrow clickable" data-panel="panelLighting" id="lightingSettingsRow"><div><div class="listkey">Lighting preview & Summon monitor</div><div class="listdesc">Preview gestures and view session status. No vehicle commands.</div></div><span class="chev">›</span></div>
 <div class="listrow"><div><div class="listkey">S3XY</div><div class="listdesc" id="s3xyFeatureDesc">Use S3XY buttons for assigned vehicle actions.</div></div><label class="toggle"><input id="s3xyFeatureToggle" type="checkbox"/><span class="track"></span></label></div>
 </section>
 <div class="sectionhead"><div class="sectiontitle">Experimental</div></div>
@@ -724,6 +730,20 @@ body.t2-2027 .panel{scroll-padding-bottom:calc(100px + env(safe-area-inset-botto
 <div class="softNote" id="eapNrDetail">Caches the patched 0x331 and replays it after vehicle wake. Standard Model 3/Y only; needs Banned vehicle + TLSSC Restore.</div>
 </section>
 </main>
+<section class="panel" id="panelLighting"><div class="panelin"><div class="paneltop"><button aria-label="Back" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">Settings</div></div>
+<div class="panelHero">Lighting preview</div>
+<div class="panelSub">Preview stalk and scroll-wheel gestures as text only. No CAN transmission or lamp control. Permissions reset to off on every boot.</div>
+<section class="card">
+<div class="settingToggleRow"><div><div class="listkey">High beam · stalk</div><div class="listdesc" id="lightingHighState">Unknown</div></div><label class="toggle"><input aria-label="High beam preview permission" id="lightingHighStrobe" type="checkbox" autocomplete="off" disabled/><span class="track"></span></label></div>
+<div class="settingToggleRow"><div><div class="listkey">Rear fog · scroll wheel</div><div class="listdesc" id="lightingFogState">Unknown</div></div><label class="toggle"><input aria-label="Rear fog preview permission" id="lightingRearFog" type="checkbox" autocomplete="off" disabled/><span class="track"></span></label></div>
+</section>
+<div class="softNote" id="lightingStatus" role="status" aria-live="polite">Permissions unknown. Waiting for status.</div>
+<div class="panelSub">Model Y Legacy only · Body A / Chassis B. Preview requires a fresh Park signal, ready buses and no turn or Summon conflict. Actual lamp states are unverified.</div>
+<div class="sectionhead"><div class="sectiontitle">Summon monitor</div><div class="sectionnote">Read only</div></div>
+<section class="card" id="summonMonitor">
+<div class="listrow"><div><div class="listkey">Summon session</div><div class="listdesc">Session status does not indicate vehicle movement.</div></div><span class="value" id="summonMonitorState" role="status">Unknown</span></div>
+<div class="listrow"><div class="listkey">Distance</div><span class="value" id="summonMonitorDistance">Unknown</span></div>
+</section></div></section>
 <section class="panel" id="panelBatteryPreheat"><div class="panelin"><div class="paneltop"><button aria-label="Back" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">Settings</div></div><div class="panelHero">Battery Preheating</div><div class="panelSub">Preheat the battery and view thermal status.</div><section class="card">
 <div class="listrow"><div><div class="listkey">Battery Preheating</div><div class="listdesc" id="preheatDesc">Preheat before charging</div></div><div class="preheatRight"><span class="preheatState" id="preheatStatus" role="status">Loading…</span><label class="toggle"><input id="preheatToggle" type="checkbox" disabled/><span class="track"></span></label></div></div>
 <div class="listrow" id="preheatTargetRow"><div><div class="listkey">Auto-off Target</div><div class="listdesc" id="preheatTargetDesc">Stop at average</div></div><select aria-label="Preheat auto-off target temperature" class="selectArrow labSelect" id="preheatTargetC"><option value="20.0">20.0 °C</option><option value="25.0">25.0 °C</option><option value="30.0">30.0 °C</option><option value="35.0">35.0 °C</option><option value="40.0" selected>40.0 °C</option><option value="45.0">45.0 °C</option><option value="50.0">50.0 °C</option></select></div>
@@ -1112,7 +1132,7 @@ body.t2-2027 .panel{scroll-padding-bottom:calc(100px + env(safe-area-inset-botto
 const $=id=>document.getElementById(id);let nagCfg=null,otaUploading=false,otaUiPhase='idle',lastOk=0,downloadInProgress=false,downloadStartedAt=0,downloadManaged=false,downloadProgress=null,lastBlink=null,lastNag=null,lastSum=null,lastSys=null,lastDas=null,lastS3=null,currentPage="home";let s3xyEnabled=false,universalBootReady=false,settingsLiteValid=false;
 const DASHBOARD_POLL_OPTIONS=[250,500,1000];function loadDashboardPollMs(){try{const v=Number(localStorage.getItem('t2canDashboardPollMs'));return DASHBOARD_POLL_OPTIONS.includes(v)?v:500}catch(e){return 500}}let dashboardPollMs=loadDashboardPollMs();
 const researchLabelDirty={A:false,B:false,C:false,D:false};const researchLabelSaving=new Set();const humanPeakEdit={dirty:false,saving:false,epoch:0};const humanStopEdit={saving:false,epoch:0};
-function tuHidePanel(p,dir){if(!p.classList.contains('show'))return;p.classList.remove('show');p.dataset.nav=dir;p.classList.add('closing');const done=()=>{p.classList.remove('closing');delete p.dataset.nav};p.addEventListener('animationend',done,{once:true});setTimeout(done,300)}
+function tuHidePanel(p,dir){if(!p.classList.contains('show'))return;if(p.id==='panelLighting')lightingPanel.leave();p.classList.remove('show');p.dataset.nav=dir;p.classList.add('closing');const done=()=>{p.classList.remove('closing');delete p.dataset.nav};p.addEventListener('animationend',done,{once:true});setTimeout(done,300)}
 function tuHideAllPanels(dir){document.querySelectorAll('.panel.show').forEach(p=>tuHidePanel(p,dir))}
 function showPage(name){if(name==='devices'&&!s3xyEnabled)name='settings';currentPage=name;if(name==='settings')settingsLiteValid=false;tuHideAllPanels('back');window.scrollTo({top:0,left:0,behavior:'auto'});document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.dataset.page===name));document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));window.scrollTo(0,0);setTimeout(()=>{if(typeof forcePoll==='function')forcePoll()},0)}
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
@@ -1135,7 +1155,7 @@ function modeInfo(ds,valid){if(!valid&&Number(ds)!==255)return['AP UNKNOWN','war
 function apPresentation(ds,valid){const n=Number(ds);if(valid&&n===3)return{state:'AUTOSTEER',title:'Steering',label:'Autopilot · Autosteer',sub:'Auto Blinker waits for NOA.'};if(valid&&n===4)return{state:'AUTOSTEER',title:'Steering',label:'Autopilot · Autosteer (restricted)',sub:'Auto Blinker waits for NOA.'};if(valid&&n===5)return{state:'NOA',title:'Navigating',label:'Autopilot · Navigate on Autopilot',sub:'Navigate on Autopilot is active.'};if(valid&&n===6)return{state:'NOA',title:'Navigating',label:'Autopilot · FSD',sub:'Navigate on Autopilot is active.'};if(valid&&[0,1,2].includes(n))return{state:'STANDBY',title:'Standby',label:'Autopilot off',sub:'Waiting for Autopilot to engage.'};return{state:'STANDBY',title:'AP Unknown',label:'Autopilot · state unknown',sub:'Waiting for Autopilot to engage.'}}
 function renderApPresentation(ds,valid){const p=apPresentation(ds,valid);document.body.dataset.ap=p.state;$('apMode').textContent=p.title;$('apMode').className='mode';$('apModeLabel').textContent=p.label;$('apModeSub').textContent=p.sub;return p}
 const TURN={0:'IDLE',2:'RIGHT',4:'UP_2',6:'LEFT',7:'LEFT legacy',8:'DOWN_2'};const ALC={0:'DISABLED',1:'NO LANES',2:'SONICS INVALID',3:'TP FOLLOW',4:'EXITING HIGHWAY',5:'VEHICLE SPEED',6:'AVAILABLE LEFT',7:'AVAILABLE RIGHT',8:'AVAILABLE BOTH',9:'IN PROGRESS LEFT',10:'IN PROGRESS RIGHT',11:'WAIT SIDE LEFT',12:'WAIT SIDE RIGHT',13:'WAIT FWD LEFT',14:'WAIT FWD RIGHT',15:'ABORT OBST LEFT',16:'ABORT OBST RIGHT',17:'POOR VIEW',18:'LC HEALTH BAD',19:'BLINKER OFF',20:'ABORT OTHER',21:'SOLID LANE',22:'TTC LEFT',23:'TTC+USS LEFT',24:'TTC RIGHT',25:'TTC+USS RIGHT',26:'LANE TYPE LEFT',27:'LANE TYPE RIGHT',28:'WAIT HANDS ON',29:'TIMEOUT',30:'MISSION INVALID',31:'SNA'};
-async function jget(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error(r.status);ok();return r.json()}async function post(url){const r=await fetch(url,{method:'POST'});if(!r.ok&&!([202].includes(r.status)))throw Error(r.status);ok();return r}async function featurePostJson(url){const r=await fetch(url,{method:'POST'});let body=null;try{body=await r.json()}catch(e){}if(!r.ok)throw new Error(body?.error||('HTTP '+r.status));ok();return body||{}}
+async function jget(url,signal){const r=await fetch(url,signal?{cache:'no-store',signal}:{cache:'no-store'});if(!r.ok)throw Error(r.status);ok();return r.json()}async function post(url){const r=await fetch(url,{method:'POST'});if(!r.ok&&!([202].includes(r.status)))throw Error(r.status);ok();return r}async function featurePostJson(url,signal){const r=await fetch(url,signal?{method:'POST',signal}:{method:'POST'});let body=null;try{body=await r.json()}catch(e){}if(!r.ok)throw new Error(body?.error||('HTTP '+r.status));ok();return body||{}}
 let reconnectWatchSeq=0,wifiDirty=false,blinkTimingDirty=false,blinkTimingSaving=false;const otaJustUpdated=new URLSearchParams(location.search).get('ota')==='1';
 function showReconnectScreen(title,sub,phase='rebooting'){const t=$('profileRebootTitle'),m=$('profileRebootSub'),w=$('profileRebootScreen');if(t)t.textContent=title||'Reconnecting to T-2CAN';if(m)m.textContent=sub||'Waiting for the dashboard access point…';if(w)w.classList.add('show');otaUiPhase=phase;setConn(true)}
 function forceHomeTop(){showPage('home');window.scrollTo({top:0,behavior:'auto'});requestAnimationFrame(()=>window.scrollTo(0,0));setTimeout(()=>window.scrollTo(0,0),80)}
@@ -2065,7 +2085,104 @@ setInterval(()=>{
   if(preheatSaved&&preheatSaved.packSeen===true)renderPreheatBms(preheatSaved);
 },3000);
 
-const pollLast={preheat:0,serviceMode:0,fsdLab:0,driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,homeSnap:0,settingsSnap:0,heartbeat:0};
+// Read-only session telemetry and boot-scoped gesture preview permissions.
+const lightingPanel=(()=>{
+  const rows=[
+    {key:'highBeamStrobe',count:'highBeamEvents',input:$('lightingHighStrobe'),label:$('lightingHighState')},
+    {key:'rearFogStrobe',count:'rearFogEvents',input:$('lightingRearFog'),label:$('lightingFogState')}
+  ];
+  const state=$('lightingStatus'),session=$('summonMonitorState'),unknown='Unknown';
+  const visible=()=>universalBootReady&&!document.hidden&&!otaUploading&&!downloadInProgress&&activePanelId()==='panelLighting';
+  let saved=null,writing=false,unconfirmed=false,lightUntil=0,lightTimer,sessionTimer;
+  let lightSeq=0,sessionSeq=0,reading=false,monitoring=false;
+  async function bounded(request,ms){
+    const controller=new AbortController();
+    let timer;
+    try{
+      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('timeout'))},ms)});
+      return await Promise.race([request(controller.signal),timeout]);
+    }finally{clearTimeout(timer)}
+  }
+  function supports(s,row){return s&&s.supported&&window.__t2ProfileId===3&&window.__t2TopologyId===2&&(row!==rows[0]||s.stalkSupported)}
+  function draw(){
+    const s=writing?null:saved;
+    for(const row of rows){
+      const on=s?s[row.key]:!!row.maybeOn;
+      row.input.checked=on;
+      row.input.indeterminate=!s&&on;
+      row.input.disabled=writing||(!on&&(!supports(s,row)||s.blocked));
+      if(!s){
+        row.label.textContent=unknown+(!writing&&on?' · Off request only':'');
+        continue;
+      }
+      const phase=!supports(s,row)?'Unsupported':s.blocked?'Blocked':s[row.key+'Running']?'Preview running':'Preview stopped';
+      row.label.textContent=(on?'Allowed':'Off')+' · '+phase+' · Previews: '+s[row.count];
+    }
+    state.textContent=writing?'Saving · not confirmed':
+      (unconfirmed?'Last update not confirmed. ':'')+(s?'Permission is not activation. Counts refer to gesture previews only.':'Status unknown. Waiting for a fresh reading.');
+  }
+  function forgetLights(){clearTimeout(lightTimer);saved=null;lightUntil=0;draw()}
+  function accept(s,start,key,wanted){
+    const now=Date.now();
+    if(now<start||now-start>=2000||s?.ok!==true||s.previewOnly!==true||
+       !['supported','stalkSupported','blocked'].every(k=>typeof s[k]==='boolean')||
+       !rows.every(r=>typeof s[r.key]==='boolean'&&typeof s[r.key+'Running']==='boolean'&&
+         Number.isSafeInteger(s[r.count])&&s[r.count]>=0&&(!s[r.key+'Running']||s[r.key]))||
+       (key&&s[key]!==wanted))throw Error('unconfirmed');
+    clearTimeout(lightTimer);saved=s;lightUntil=start+2000;
+    for(const row of rows)row.maybeOn=s[row.key];
+    lightTimer=setTimeout(forgetLights,lightUntil-now);
+  }
+  async function readLights(){
+    if(reading||writing)return;
+    reading=true;
+    const seq=++lightSeq,start=Date.now();
+    try{
+      const s=await bounded(signal=>jget('/api/lighting/stats',signal),2000);
+      if(seq===lightSeq&&visible()){accept(s,start);draw()}
+    }catch(e){if(seq===lightSeq)forgetLights()}
+    finally{if(seq===lightSeq)reading=false}
+  }
+  async function change(row){
+    const on=row.input.checked;
+    if(Date.now()>=lightUntil)forgetLights();
+    if(!visible()||writing||(on?(!supports(saved,row)||saved.blocked):!row.maybeOn)||saved?.[row.key]===on){draw();return}
+    const seq=++lightSeq,start=Date.now();
+    reading=false;writing=true;row.maybeOn=true;forgetLights();
+    try{
+      const s=await bounded(signal=>featurePostJson('/api/lighting/update?'+row.key+'='+(on?1:0),signal),2000);
+      if(seq!==lightSeq||!visible())throw Error('unconfirmed');
+      accept(s,start,row.key,on);unconfirmed=false;
+    }catch(e){unconfirmed=true}
+    finally{writing=false;draw()}
+  }
+  function forgetSession(){clearTimeout(sessionTimer);session.textContent=unknown}
+  async function readSession(){
+    if(monitoring)return;
+    monitoring=true;
+    const seq=++sessionSeq,start=Date.now();
+    try{
+      const s=await bounded(signal=>jget('/api/summon/monitor',signal),750);
+      if(seq!==sessionSeq||!visible())return;
+      // The backend checks each observation. ageMs is the older of the two.
+      const elapsed=Date.now()-start;
+      if(s?.ok!==true||s.readOnly!==true||s.distanceKnown!==false||
+         !['active','idle'].includes(s.state)||!Number.isSafeInteger(s.ageMs)||s.ageMs<0||
+         !Number.isInteger(s.validForMs)||s.validForMs<=0||s.validForMs>750||
+         elapsed<0||elapsed>=s.validForMs||elapsed+s.ageMs>=2500){forgetSession();return}
+      clearTimeout(sessionTimer);
+      session.textContent=s.state==='active'?'Active':'Idle';
+      sessionTimer=setTimeout(forgetSession,Math.min(s.validForMs,2500-s.ageMs)-elapsed);
+    }catch(e){if(seq===sessionSeq)forgetSession()}
+    finally{if(seq===sessionSeq)monitoring=false}
+  }
+  function leave(){++lightSeq;++sessionSeq;reading=monitoring=false;forgetLights();forgetSession()}
+  for(const row of rows)row.input.onchange=()=>change(row);
+  draw();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
+  return {leave,refresh(){if(visible()){readLights();readSession()}}};
+})();
+const pollLast={lighting:0,preheat:0,serviceMode:0,fsdLab:0,driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,homeSnap:0,settingsSnap:0,heartbeat:0};
 function activePanelId(){return document.querySelector('.panel.show')?.id||''}
 function pollDue(k,ms,fn,now,force=false){if(force||now-pollLast[k]>=ms){pollLast[k]=now;fn()}}
 function pollTick(force=false){
@@ -2082,6 +2199,7 @@ function pollTick(force=false){
     else if(p==='panelOta'||p==='panelAbout')pollDue('sys',2500,fetchSys,now,force);
     else if(p==='panelServiceModeSettings')pollDue('serviceMode',1500,fetchServiceMode,now,force);
     else if(p==='panelBatteryPreheat')pollDue('preheat',1500,fetchPreheat,now,force);
+    else if(p==='panelLighting')pollDue('lighting',500,lightingPanel.refresh,now,force);
     else if(p==='panelFsdVisualisation')pollDue('fsdLab',1000,fetchFsdLab,now,force);
     else if(p==='panelContinuousAp')pollDue('continuousAp',800,fetchContinuousAp,now,force);
     else if(p==='panelVisionControl')pollDue('visionControl',800,fetchVisionControlLab,now,force);

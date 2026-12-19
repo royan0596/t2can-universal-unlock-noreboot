@@ -3839,6 +3839,9 @@ static void httpNagReset() {
 }
 
 static void httpSummonStats()  { server.send(200, "application/json", summonStatsToJson()); }
+#include "summon_monitor_web.h"
+#include "lighting_preview.h"
+
 static void httpSummonTlsscEnable() {
     if (!setTlsscEnabled(true, true)) {
       server.send(500, "application/json", "{\"ok\":false,\"error\":\"Settings could not be saved\"}"); return;
@@ -5933,6 +5936,9 @@ static void webTask(void *arg) {
     server.on("/api/isa-suppression/config", HTTP_POST,
               httpIsaSuppressionControlUpdate);
     server.on("/api/summon/stats", HTTP_GET, httpSummonStats);
+    server.on("/api/summon/monitor", HTTP_GET, httpSummonMonitor);
+    server.on("/api/lighting/stats", HTTP_GET, lighting_preview::stats);
+    server.on("/api/lighting/update", HTTP_POST, lighting_preview::update);
     server.on("/api/summon/tlssc-enable", HTTP_POST, httpSummonTlsscEnable);
     server.on("/api/summon/tlssc-disable", HTTP_POST, httpSummonTlsscDisable);
     server.on("/api/summon/tlssc-highway-gate", HTTP_POST, httpSummonTlsscHighwayGate);
